@@ -168,3 +168,89 @@ func TestBuiltinSourceNode(t *testing.T) {
 	}
 	assert.Nil(t, src.Node("foo"), "expected nil for unknown node")
 }
+
+func TestForNode(t *testing.T) {
+	var cli struct {
+		Branch struct {
+			Create struct{} `cmd:"" aliases:"c"`
+			Rename struct{} `cmd:"" aliases:"rn,mv"`
+			Plain  struct{} `cmd:""`
+		} `cmd:"" aliases:"b"`
+		Review struct {
+			List struct{} `cmd:"" aliases:"ls"`
+		} `cmd:""`
+		Up struct{} `cmd:"" aliases:"u"`
+	}
+
+	parser, err := kong.New(&cli)
+	require.NoError(t, err)
+
+	findNode := func(t *testing.T, names ...string) *kong.Node {
+		t.Helper()
+		node := parser.Model.Node
+		for _, name := range names {
+			var next *kong.Node
+			for _, child := range node.Children {
+				if child.Name == name {
+					next = child
+					break
+				}
+			}
+			require.NotNil(t, next, "command %v not found", names)
+			node = next
+		}
+		return node
+	}
+
+	tests := []struct {
+		name      string
+		node      *kong.Node
+		wantShort string
+		wantOK    bool
+	}{
+		{
+			name: "NilNode",
+			node: nil,
+		},
+		{
+			name: "RootNode",
+			node: parser.Model.Node,
+		},
+		{
+			name: "ParentCommand",
+			node: findNode(t, "branch"),
+		},
+		{
+			name: "SingleWordCommand",
+			node: findNode(t, "up"),
+		},
+		{
+			name:      "SingleAlias",
+			node:      findNode(t, "branch", "create"),
+			wantShort: "bc",
+			wantOK:    true,
+		},
+		{
+			name:      "MultipleAliasesUsesFirst",
+			node:      findNode(t, "branch", "rename"),
+			wantShort: "brn",
+			wantOK:    true,
+		},
+		{
+			name: "LeafMissingAlias",
+			node: findNode(t, "branch", "plain"),
+		},
+		{
+			name: "ParentMissingAlias",
+			node: findNode(t, "review", "list"),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotShort, gotOK := shorthand.ForNode(tt.node)
+			assert.Equal(t, tt.wantOK, gotOK)
+			assert.Equal(t, tt.wantShort, gotShort)
+		})
+	}
+}

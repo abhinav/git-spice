@@ -1,4 +1,5 @@
 Usage: gs stack (s) submit (s) [flags]
+Shorthand: gs ss
 
 Submit a stack
 

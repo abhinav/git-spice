@@ -1,4 +1,5 @@
 Usage: gs branch (b) diff (di) [flags]
+Shorthand: gs bdi
 
 Show diff between a branch and its base
 

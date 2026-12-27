@@ -1,4 +1,5 @@
 Usage: gs repo (r) init (i) [flags]
+Shorthand: gs ri
 
 Initialize a repository
 

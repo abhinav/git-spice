@@ -1,4 +1,5 @@
 Usage: gs branch (b) split (sp) [flags]
+Shorthand: gs bsp
 
 Split a branch on commits
 

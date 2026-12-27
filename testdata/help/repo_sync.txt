@@ -1,4 +1,5 @@
 Usage: gs repo (r) sync (s) [flags]
+Shorthand: gs rs
 
 Pull latest changes from the remote
 

@@ -1,4 +1,5 @@
 Usage: gs stack (s) edit (e) [flags]
+Shorthand: gs se
 
 Edit the order of branches in a stack
 

@@ -40,27 +40,12 @@ func NewBuiltin(app *kong.Application) (*BuiltinSource, error) {
 	// For example, if the command was "branch (b) create (c)",
 	// the shorthand would be "bc".
 	// For commands with multiple aliases, only the first is used.
-commands:
 	for _, n := range app.Leaves(false) {
-		if n.Type != kong.CommandNode || len(n.Aliases) == 0 {
+		fragments, ok := builtinFragments(n)
+		if !ok {
 			continue
 		}
 
-		var fragments []string
-		for c := n; c != nil && c.Type == kong.CommandNode; c = c.Parent {
-			if len(c.Aliases) < 1 {
-				// The command has an alias, but one of its parents doesn't.
-				// No alias to add in this case.
-				continue commands
-			}
-			fragments = append(fragments, c.Aliases[0])
-		}
-		if len(fragments) < 2 {
-			// If the command is already a single word, don't add an alias.
-			continue
-		}
-
-		slices.Reverse(fragments)
 		short := strings.Join(fragments, "")
 		if other, ok := items[short]; ok {
 			return nil, fmt.Errorf("shorthand %q for %v is already in use by %v", short, n.Path(), other.Command.Path())
@@ -95,4 +80,48 @@ func (s *BuiltinSource) Node(key string) *kong.Node {
 		return short.Command
 	}
 	return nil
+}
+
+// ForNode returns the built-in shorthand for the given command node,
+// if one exists.
+//
+// A built-in shorthand is formed by joining the first alias of each command
+// in a multi-word leaf command path, provided every command in the path
+// has at least one alias.
+func ForNode(n *kong.Node) (string, bool) {
+	fragments, ok := builtinFragments(n)
+	if !ok {
+		return "", false
+	}
+	return strings.Join(fragments, ""), true
+}
+
+func builtinFragments(n *kong.Node) ([]string, bool) {
+	if n == nil || n.Type != kong.CommandNode || len(n.Aliases) == 0 {
+		return nil, false
+	}
+
+	// Only leaf commands have built-in shorthands.
+	for _, child := range n.Children {
+		if child.Type == kong.CommandNode {
+			return nil, false
+		}
+	}
+
+	var fragments []string
+	for c := n; c != nil && c.Type == kong.CommandNode; c = c.Parent {
+		if len(c.Aliases) == 0 {
+			// The command has an alias, but one of its parents doesn't.
+			// No shorthand to add in this case.
+			return nil, false
+		}
+		fragments = append(fragments, c.Aliases[0])
+	}
+	if len(fragments) < 2 {
+		// Single-word commands use their alias directly rather than a shorthand.
+		return nil, false
+	}
+
+	slices.Reverse(fragments)
+	return fragments, true
 }

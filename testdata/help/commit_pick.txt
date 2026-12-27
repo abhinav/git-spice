@@ -1,4 +1,5 @@
 Usage: gs commit (c) pick (p) [<commit>] [flags]
+Shorthand: gs cp
 
 Cherry-pick a commit
 

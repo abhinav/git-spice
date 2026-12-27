@@ -1,0 +1,3 @@
+kind: Changed
+body: help: Command --help now displays built-in shorthands when available, and top-level --help clarifies how aliases combine into shorthands.
+time: 2026-12-27T16:59:00.000000+08:00

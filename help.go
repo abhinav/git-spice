@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kong"
+	"go.abhg.dev/gs/internal/cli/shorthand"
 )
 
 const (
@@ -79,9 +80,11 @@ func helpPrinter(_ kong.HelpOptions, ctx *kong.Context) error {
 	// print a note about shorthand aliases.
 	if len(ctx.Command()) == 0 {
 		w.Print("")
-		w.Print("Aliases can be combined to form shorthands for commands. For example:")
-		w.Printf("  %s bc => %s branch create", ctx.Model.Name, ctx.Model.Name)
-		w.Printf("  %s cc => %s commit create", ctx.Model.Name, ctx.Model.Name)
+		w.Wrap("When every part of a multi-word command has an alias, their first aliases can be combined into a shorthand. Additional aliases can only be used separately, not combined into shorthands. For example:")
+		w.Printf("  %s bc  => %s branch create", ctx.Model.Name, ctx.Model.Name)
+		w.Printf("  %s brn => %s branch rename (use %q, not %q)",
+			ctx.Model.Name, ctx.Model.Name,
+			ctx.Model.Name+" b mv", ctx.Model.Name+" bmv")
 
 		w.Print("")
 		w.Print("Environment variables:")
@@ -162,6 +165,9 @@ func (w *helpWriter) printApp(app *kong.Application) {
 
 func (w *helpWriter) printCommand(app *kong.Application, cmd *kong.Node) {
 	w.Printf("Usage: %s %s", app.Name, cmd.Summary())
+	if short, ok := shorthand.ForNode(cmd); ok {
+		w.Printf("Shorthand: %s %s", app.Name, short)
+	}
 	w.printNodeDetail(cmd, true)
 }
 

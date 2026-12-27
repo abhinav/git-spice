@@ -1,4 +1,5 @@
 Usage: gs stack (s) merge (m) [flags]
+Shorthand: gs sm
 
 Merge a stack
 

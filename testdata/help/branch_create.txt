@@ -1,4 +1,5 @@
 Usage: gs branch (b) create (c) [<name>] [flags]
+Shorthand: gs bc
 
 Create a new branch
 

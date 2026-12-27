@@ -1,4 +1,5 @@
 Usage: gs stack (s) restack (r) [flags]
+Shorthand: gs sr
 
 Restack a stack
 

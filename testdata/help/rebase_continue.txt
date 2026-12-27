@@ -1,4 +1,5 @@
 Usage: gs rebase (rb) continue (c) [flags]
+Shorthand: gs rbc
 
 Continue an interrupted operation
 
