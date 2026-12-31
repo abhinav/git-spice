@@ -25,7 +25,7 @@ jobs:
       with:
         token: ${{ secrets.PAT }}  # for push
 
-    - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4
+    - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
     - run: changie merge
