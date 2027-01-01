@@ -1,0 +1,16 @@
+Usage: gs commit <command> [flags]
+       gs c <command> [flags]
+
+Global Flags:
+  -h, --help           Show help for the command
+      --version        Print version information and quit
+  -v, --verbose        Enable verbose output ($GIT_SPICE_VERBOSE)
+  -C, --dir=DIR        Change to DIR before doing anything
+      --[no-]prompt    Whether to prompt for missing information
+
+Commit
+  commit (c) create (c)    Create a new commit
+  commit (c) amend (a)     Amend the current commit
+  commit (c) split (sp)    Split the current commit
+  commit (c) fixup (f)     Fixup a commit below the current commit
+  commit (c) pick (p)      Cherry-pick a commit

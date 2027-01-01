@@ -1,4 +1,6 @@
-Usage: gs branch (b) edit (e) [flags]
+Usage: gs branch edit [flags]
+       gs branch e [flags]
+       gs be [flags]
 
 Edit the commits in a branch
 

@@ -1,0 +1,26 @@
+Usage: gs branch <command> [flags]
+       gs b <command> [flags]
+
+Global Flags:
+  -h, --help           Show help for the command
+      --version        Print version information and quit
+  -v, --verbose        Enable verbose output ($GIT_SPICE_VERBOSE)
+  -C, --dir=DIR        Change to DIR before doing anything
+      --[no-]prompt    Whether to prompt for missing information
+
+Branch
+  branch (b) track (tr)        Track a branch
+  branch (b) untrack (untr)    Forget a tracked branch
+  branch (b) checkout (co)     Switch to a branch
+  branch (b) create (c)        Create a new branch
+  branch (b) delete (d,rm)     Delete branches
+  branch (b) fold (fo)         Merge a branch into its base
+  branch (b) split (sp)        Split a branch on commits
+  branch (b) squash (sq)       Squash a branch into one commit
+  branch (b) edit (e)          Edit the commits in a branch
+  branch (b) rename (rn,mv)    Rename a branch
+  branch (b) restack (r)       Restack a branch
+  branch (b) onto (on)         Move a branch onto another branch
+  branch (b) diff (di)         Show diff between a branch and its base
+  branch (b) merge (m)         Merge a branch into trunk
+  branch (b) submit (s)        Submit a branch

@@ -1,4 +1,5 @@
-Usage: gs review delete (rm) <draft> ... [flags]
+Usage: gs review delete <draft> ... [flags]
+       gs review rm <draft> ... [flags]
 
 Delete draft comments
 

@@ -1,0 +1,4 @@
+kind: Fixed
+body: >-
+  help: --help now makes clear which aliases can be combined into shorthands.
+time: 2026-12-27T16:59:00.000000+08:00

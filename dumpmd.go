@@ -157,7 +157,9 @@ func (cmd cliDumper) dumpCommand(node *kong.Node, level int) {
 
 	cmd.header(level, fmt.Sprintf("%s {#%s}", cmdFullName(node), cmdLegacyAnchor(node)))
 	cmd.println("```")
-	cmd.println("gs " + node.Summary())
+	for _, usage := range commandUsage("gs", node) {
+		cmd.println(usage)
+	}
 	cmd.println("```")
 	cmd.println()
 
@@ -386,14 +388,4 @@ func cmdFullName(node *kong.Node) string {
 func cmdLegacyAnchor(node *kong.Node) string {
 	full := cmdFullNameWithPrefix(node, "gs")
 	return strings.ReplaceAll(full, " ", "-")
-}
-
-func cmdFullNameWithPrefix(node *kong.Node, prefix string) string {
-	var parts []string
-	for n := node; n != nil && n.Type == kong.CommandNode; n = n.Parent {
-		parts = append(parts, n.Name)
-	}
-	parts = append(parts, prefix)
-	slices.Reverse(parts)
-	return strings.Join(parts, " ")
 }

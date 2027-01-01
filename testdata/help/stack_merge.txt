@@ -1,4 +1,6 @@
-Usage: gs stack (s) merge (m) [flags]
+Usage: gs stack merge [flags]
+       gs stack m [flags]
+       gs sm [flags]
 
 Merge a stack
 

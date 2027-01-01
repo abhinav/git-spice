@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kong"
+	"go.abhg.dev/gs/internal/cli/shorthand"
 )
 
 const (
@@ -75,14 +76,7 @@ func helpPrinter(_ kong.HelpOptions, ctx *kong.Context) error {
 		w.printCommand(ctx.Model, selected)
 	}
 
-	// For the help of the top-level command,
-	// print a note about shorthand aliases.
 	if len(ctx.Command()) == 0 {
-		w.Print("")
-		w.Print("Aliases can be combined to form shorthands for commands. For example:")
-		w.Printf("  %s bc => %s branch create", ctx.Model.Name, ctx.Model.Name)
-		w.Printf("  %s cc => %s commit create", ctx.Model.Name, ctx.Model.Name)
-
 		w.Print("")
 		w.Print("Environment variables:")
 		w.Print("  GIT_SPICE=1    Set for all commands spawned by git-spice")
@@ -157,11 +151,20 @@ func (w *helpWriter) printApp(app *kong.Application) {
 	if len(cmds) > 0 && app.HelpFlag != nil {
 		w.Print("")
 		w.Printf(`Run "%s <command> --help" for more information on a command.`, app.Name)
+
+		w.Print("")
+		w.Print("Most commands have a shorthand. For example:")
+		w.Printf("  %s bc  => %s branch create", app.Name, app.Name)
+		w.Printf("  %s brn => %s branch rename", app.Name, app.Name)
 	}
 }
 
 func (w *helpWriter) printCommand(app *kong.Application, cmd *kong.Node) {
-	w.Printf("Usage: %s %s", app.Name, cmd.Summary())
+	usage := commandUsage(app.Name, cmd)
+	w.Printf("Usage: %s", usage[0])
+	for _, alternative := range usage[1:] {
+		w.Printf("       %s", alternative)
+	}
 	w.printNodeDetail(cmd, true)
 }
 
@@ -352,6 +355,34 @@ func (w *helpWriter) writeTwoColumns(rows [][2]string) {
 			w.Printf("%s%s", offsetStr, line)
 		}
 	}
+}
+
+// commandUsage returns usage lines starting with the canonical invocation.
+// Each alias of cmd follows on its own line, keeping the canonical parent names.
+// The built-in shorthand comes last, if available.
+func commandUsage(app string, cmd *kong.Node) []string {
+	// Kong prefixes the summary with the path including parenthesized aliases.
+	// Keep its argument and flag syntax for every invocation.
+	suffix := strings.TrimPrefix(cmd.Summary(), cmd.Path())
+	parent := cmdFullNameWithPrefix(cmd.Parent, app)
+	usage := []string{parent + " " + cmd.Name + suffix}
+	for _, alias := range cmd.Aliases {
+		usage = append(usage, parent+" "+alias+suffix)
+	}
+	if short, ok := shorthand.ForNode(cmd); ok {
+		usage = append(usage, app+" "+short+suffix)
+	}
+	return usage
+}
+
+func cmdFullNameWithPrefix(node *kong.Node, prefix string) string {
+	var parts []string
+	for n := node; n != nil && n.Type == kong.CommandNode; n = n.Parent {
+		parts = append(parts, n.Name)
+	}
+	parts = append(parts, prefix)
+	slices.Reverse(parts)
+	return strings.Join(parts, " ")
 }
 
 // helpFlagGroup represents a group of flags with their metadata.

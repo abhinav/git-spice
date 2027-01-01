@@ -1,0 +1,16 @@
+Usage: gs auth <command> [flags]
+
+Flags:
+  --forge=NAME    Name of the forge to log into
+
+Global Flags:
+  -h, --help           Show help for the command
+      --version        Print version information and quit
+  -v, --verbose        Enable verbose output ($GIT_SPICE_VERBOSE)
+  -C, --dir=DIR        Change to DIR before doing anything
+      --[no-]prompt    Whether to prompt for missing information
+
+Authentication
+  auth login     Log in to a service
+  auth status    Show current login status
+  auth logout    Log out of a service

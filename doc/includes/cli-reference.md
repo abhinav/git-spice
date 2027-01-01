@@ -105,7 +105,9 @@ Does not do anything if not logged in.
 ### git-spice repo init {#gs-repo-init}
 
 ```
-gs repo (r) init (i) [flags]
+gs repo init [flags]
+gs repo i [flags]
+gs ri [flags]
 ```
 
 Initialize a repository
@@ -144,7 +146,9 @@ and untrack all branches.
 ### git-spice repo sync {#gs-repo-sync}
 
 ```
-gs repo (r) sync (s) [flags]
+gs repo sync [flags]
+gs repo s [flags]
+gs rs [flags]
 ```
 
 Pull latest changes from the remote
@@ -171,7 +175,9 @@ of deleted branches, leaving higher branches in place.
 ### git-spice repo restack {#gs-repo-restack}
 
 ```
-gs repo (r) restack (r)
+gs repo restack
+gs repo r
+gs rr
 ```
 
 <span class="mdx-badge"><span class="mdx-badge__icon">:material-tag:{ title="Released in version" }</span><span class="mdx-badge__text">[v0.16.0](/changelog.md#v0.16.0)</span></span>
@@ -186,7 +192,9 @@ respective bases in dependency order, ensuring a linear history.
 ### git-spice log short {#gs-log-short}
 
 ```
-gs log (l) short (s) [flags]
+gs log short [flags]
+gs log s [flags]
+gs ls [flags]
 ```
 
 List branches
@@ -210,7 +218,9 @@ See https://abhinav.github.io/git-spice/cli/json/ for details.
 ### git-spice log long {#gs-log-long}
 
 ```
-gs log (l) long (l) [flags]
+gs log long [flags]
+gs log l [flags]
+gs ll [flags]
 ```
 
 List branches and commits
@@ -236,7 +246,9 @@ See https://abhinav.github.io/git-spice/cli/json/ for details.
 ### git-spice stack submit {#gs-stack-submit}
 
 ```
-gs stack (s) submit (s) [flags]
+gs stack submit [flags]
+gs stack s [flags]
+gs ss [flags]
 ```
 
 Submit a stack
@@ -291,7 +303,9 @@ only if there are multiple CRs in the stack.
 ### git-spice stack merge {#gs-stack-merge}
 
 ```
-gs stack (s) merge (m) [flags]
+gs stack merge [flags]
+gs stack m [flags]
+gs sm [flags]
 ```
 
 <span class="mdx-badge mdx-badge--experiment"><span class="mdx-badge__icon">:material-test-tube:{ title="Experimental" }</span><span class="mdx-badge__text">[merge](/cli/experiments.md#merge)</span></span>
@@ -351,7 +365,9 @@ after the first branch failure.
 ### git-spice stack restack {#gs-stack-restack}
 
 ```
-gs stack (s) restack (r) [flags]
+gs stack restack [flags]
+gs stack r [flags]
+gs sr [flags]
 ```
 
 Restack a stack
@@ -368,7 +384,9 @@ Use --branch to rebase the stack of a different branch.
 ### git-spice stack edit {#gs-stack-edit}
 
 ```
-gs stack (s) edit (e) [flags]
+gs stack edit [flags]
+gs stack e [flags]
+gs se [flags]
 ```
 
 Edit the order of branches in a stack
@@ -393,7 +411,9 @@ Branches that are deleted from the list will be ignored.
 ### git-spice stack delete {#gs-stack-delete}
 
 ```
-gs stack (s) delete (d) [flags]
+gs stack delete [flags]
+gs stack d [flags]
+gs sd [flags]
 ```
 
 <span class="mdx-badge"><span class="mdx-badge__icon">:material-tag:{ title="Released in version" }</span><span class="mdx-badge__text">[v0.16.0](/changelog.md#v0.16.0)</span></span>
@@ -417,7 +437,9 @@ you must use the --force flag to confirm deletion.
 ### git-spice upstack submit {#gs-upstack-submit}
 
 ```
-gs upstack (us) submit (s) [flags]
+gs upstack submit [flags]
+gs upstack s [flags]
+gs uss [flags]
 ```
 
 Submit a branch and those above it
@@ -476,7 +498,9 @@ only if there are multiple CRs in the stack.
 ### git-spice upstack restack {#gs-upstack-restack}
 
 ```
-gs upstack (us) restack (r) [flags]
+gs upstack restack [flags]
+gs upstack r [flags]
+gs usr [flags]
 ```
 
 Restack a branch and its upstack
@@ -498,7 +522,9 @@ but still rebase all branches above it.
 ### git-spice upstack onto {#gs-upstack-onto}
 
 ```
-gs upstack (us) onto (o) [<onto>] [flags]
+gs upstack onto [<onto>] [flags]
+gs upstack o [<onto>] [flags]
+gs uso [<onto>] [flags]
 ```
 
 Move a branch onto another branch
@@ -534,7 +560,9 @@ Use 'gs branch onto' to leave the branch's upstack alone.
 ### git-spice upstack delete {#gs-upstack-delete}
 
 ```
-gs upstack (us) delete (d) [flags]
+gs upstack delete [flags]
+gs upstack d [flags]
+gs usd [flags]
 ```
 
 <span class="mdx-badge"><span class="mdx-badge__icon">:material-tag:{ title="Released in version" }</span><span class="mdx-badge__text">[v0.16.0](/changelog.md#v0.16.0)</span></span>
@@ -558,7 +586,9 @@ you must use the --force flag to confirm deletion.
 ### git-spice downstack track {#gs-downstack-track}
 
 ```
-gs downstack (ds) track (tr) [<branch>]
+gs downstack track [<branch>]
+gs downstack tr [<branch>]
+gs dstr [<branch>]
 ```
 
 Track all untracked branches below a branch
@@ -576,7 +606,9 @@ until reaching trunk or an already-tracked branch.
 ### git-spice downstack submit {#gs-downstack-submit}
 
 ```
-gs downstack (ds) submit (s) [flags]
+gs downstack submit [flags]
+gs downstack s [flags]
+gs dss [flags]
 ```
 
 Submit a branch and those below it
@@ -633,7 +665,9 @@ only if there are multiple CRs in the stack.
 ### git-spice downstack merge {#gs-downstack-merge}
 
 ```
-gs downstack (ds) merge (m) [flags]
+gs downstack merge [flags]
+gs downstack m [flags]
+gs dsm [flags]
 ```
 
 <span class="mdx-badge mdx-badge--experiment"><span class="mdx-badge__icon">:material-test-tube:{ title="Experimental" }</span><span class="mdx-badge__text">[merge](/cli/experiments.md#merge)</span></span>
@@ -695,7 +729,9 @@ after the first branch failure.
 ### git-spice downstack edit {#gs-downstack-edit}
 
 ```
-gs downstack (ds) edit (e) [flags]
+gs downstack edit [flags]
+gs downstack e [flags]
+gs dse [flags]
 ```
 
 Edit the order of branches below a branch
@@ -719,7 +755,9 @@ Branches that are upstack of the current branch will not be modified.
 ### git-spice downstack restack {#gs-downstack-restack}
 
 ```
-gs downstack (ds) restack (r) [flags]
+gs downstack restack [flags]
+gs downstack r [flags]
+gs dsr [flags]
 ```
 
 Restack a branch and its downstack
@@ -739,7 +777,9 @@ Use --branch to start at a different branch.
 ### git-spice branch track {#gs-branch-track}
 
 ```
-gs branch (b) track (tr) [<branch>] [flags]
+gs branch track [<branch>] [flags]
+gs branch tr [<branch>] [flags]
+gs btr [<branch>] [flags]
 ```
 
 Track a branch
@@ -764,7 +804,9 @@ to track a manully created stack of branches at once.
 ### git-spice branch untrack {#gs-branch-untrack}
 
 ```
-gs branch (b) untrack (untr) [<branch>]
+gs branch untrack [<branch>]
+gs branch untr [<branch>]
+gs buntr [<branch>]
 ```
 
 Forget a tracked branch
@@ -784,7 +826,9 @@ a different branch.
 ### git-spice branch checkout {#gs-branch-checkout}
 
 ```
-gs branch (b) checkout (co) [<branch>] [flags]
+gs branch checkout [<branch>] [flags]
+gs branch co [<branch>] [flags]
+gs bco [<branch>] [flags]
 ```
 
 Switch to a branch
@@ -812,7 +856,9 @@ without checking it out.
 ### git-spice branch create {#gs-branch-create}
 
 ```
-gs branch (b) create (c) [<name>] [flags]
+gs branch create [<name>] [flags]
+gs branch c [<name>] [flags]
+gs bc [<name>] [flags]
 ```
 
 Create a new branch
@@ -898,7 +944,10 @@ target (A) to the specified branch:
 ### git-spice branch delete {#gs-branch-delete}
 
 ```
-gs branch (b) delete (d,rm) [<branches> ...] [flags]
+gs branch delete [<branches> ...] [flags]
+gs branch d [<branches> ...] [flags]
+gs branch rm [<branches> ...] [flags]
+gs bd [<branches> ...] [flags]
 ```
 
 Delete branches
@@ -932,7 +981,9 @@ Use --force to delete the branch regardless of unmerged changes.
 ### git-spice branch fold {#gs-branch-fold}
 
 ```
-gs branch (b) fold (fo) [flags]
+gs branch fold [flags]
+gs branch fo [flags]
+gs bfo [flags]
 ```
 
 Merge a branch into its base
@@ -951,7 +1002,9 @@ Use the --branch flag to target a different branch.
 ### git-spice branch split {#gs-branch-split}
 
 ```
-gs branch (b) split (sp) [flags]
+gs branch split [flags]
+gs branch sp [flags]
+gs bsp [flags]
 ```
 
 Split a branch on commits
@@ -1001,7 +1054,9 @@ would require a new name to be provided for commit 3.
 ### git-spice branch squash {#gs-branch-squash}
 
 ```
-gs branch (b) squash (sq) [flags]
+gs branch squash [flags]
+gs branch sq [flags]
+gs bsq [flags]
 ```
 
 <span class="mdx-badge"><span class="mdx-badge__icon">:material-tag:{ title="Released in version" }</span><span class="mdx-badge__text">[v0.11.0](/changelog.md#v0.11.0)</span></span>
@@ -1033,7 +1088,9 @@ to specify a commit message without editing.
 ### git-spice branch edit {#gs-branch-edit}
 
 ```
-gs branch (b) edit (e) [flags]
+gs branch edit [flags]
+gs branch e [flags]
+gs be [flags]
 ```
 
 Edit the commits in a branch
@@ -1057,7 +1114,10 @@ to change the default.
 ### git-spice branch rename {#gs-branch-rename}
 
 ```
-gs branch (b) rename (rn,mv) [<old-name> [<new-name>]]
+gs branch rename [<old-name> [<new-name>]]
+gs branch rn [<old-name> [<new-name>]]
+gs branch mv [<old-name> [<new-name>]]
+gs brn [<old-name> [<new-name>]]
 ```
 
 Rename a branch
@@ -1088,7 +1148,9 @@ and track the new branch name with 'gs branch track <new>'.
 ### git-spice branch restack {#gs-branch-restack}
 
 ```
-gs branch (b) restack (r) [flags]
+gs branch restack [flags]
+gs branch r [flags]
+gs br [flags]
 ```
 
 Restack a branch
@@ -1104,7 +1166,9 @@ Use --branch to target a different branch.
 ### git-spice branch onto {#gs-branch-onto}
 
 ```
-gs branch (b) onto (on) [<onto>] [flags]
+gs branch onto [<onto>] [flags]
+gs branch on [<onto>] [flags]
+gs bon [<onto>] [flags]
 ```
 
 Move a branch onto another branch
@@ -1150,7 +1214,9 @@ Use 'gs upstack onto' to also move the upstack branches.
 ### git-spice branch diff {#gs-branch-diff}
 
 ```
-gs branch (b) diff (di) [flags]
+gs branch diff [flags]
+gs branch di [flags]
+gs bdi [flags]
 ```
 
 Show diff between a branch and its base
@@ -1169,7 +1235,9 @@ Use --branch to target a different branch.
 ### git-spice branch merge {#gs-branch-merge}
 
 ```
-gs branch (b) merge (m) [flags]
+gs branch merge [flags]
+gs branch m [flags]
+gs bm [flags]
 ```
 
 <span class="mdx-badge mdx-badge--experiment"><span class="mdx-badge__icon">:material-test-tube:{ title="Experimental" }</span><span class="mdx-badge__text">[merge](/cli/experiments.md#merge)</span></span>
@@ -1233,7 +1301,9 @@ after the first branch failure.
 ### git-spice branch submit {#gs-branch-submit}
 
 ```
-gs branch (b) submit (s) [flags]
+gs branch submit [flags]
+gs branch s [flags]
+gs bs [flags]
 ```
 
 Submit a branch
@@ -1293,7 +1363,9 @@ only if there are multiple CRs in the stack.
 ### git-spice commit create {#gs-commit-create}
 
 ```
-gs commit (c) create (c) [flags]
+gs commit create [flags]
+gs commit c [flags]
+gs cc [flags]
 ```
 
 Create a new commit
@@ -1335,7 +1407,9 @@ when you want to apply changes to an older commit.
 ### git-spice commit amend {#gs-commit-amend}
 
 ```
-gs commit (c) amend (a) [flags]
+gs commit amend [flags]
+gs commit a [flags]
+gs ca [flags]
 ```
 
 Amend the current commit
@@ -1380,7 +1454,9 @@ The --no-prompt flag can be used to skip this prompt in scripts.
 ### git-spice commit split {#gs-commit-split}
 
 ```
-gs commit (c) split (sp) [flags]
+gs commit split [flags]
+gs commit sp [flags]
+gs csp [flags]
 ```
 
 Split the current commit
@@ -1404,7 +1480,9 @@ to change the default.
 ### git-spice commit fixup {#gs-commit-fixup}
 
 ```
-gs commit (c) fixup (f) [<commit>] [flags]
+gs commit fixup [<commit>] [flags]
+gs commit f [<commit>] [flags]
+gs cf [<commit>] [flags]
 ```
 
 <span class="mdx-badge mdx-badge--experiment"><span class="mdx-badge__icon">:material-test-tube:{ title="Experimental" }</span><span class="mdx-badge__text">[commitFixup](/cli/experiments.md#commitfixup)</span></span>
@@ -1442,7 +1520,9 @@ This command requires at least Git 2.45.
 ### git-spice commit pick {#gs-commit-pick}
 
 ```
-gs commit (c) pick (p) [<commit>] [flags]
+gs commit pick [<commit>] [flags]
+gs commit p [<commit>] [flags]
+gs cp [<commit>] [flags]
 ```
 
 <span class="mdx-badge mdx-badge--experiment"><span class="mdx-badge__icon">:material-test-tube:{ title="Experimental" }</span><span class="mdx-badge__text">[commitPick](/cli/experiments.md#commitpick)</span></span>
@@ -1568,7 +1648,8 @@ Use --body to add an overall review body.
 ### git-spice review list {#gs-review-list}
 
 ```
-gs review list (ls) [flags]
+gs review list [flags]
+gs review ls [flags]
 ```
 
 List review comments
@@ -1620,7 +1701,8 @@ with the current comment body pre-filled.
 ### git-spice review delete {#gs-review-delete}
 
 ```
-gs review delete (rm) <draft> ... [flags]
+gs review delete <draft> ... [flags]
+gs review rm <draft> ... [flags]
 ```
 
 Delete draft comments
@@ -1685,7 +1767,9 @@ The thread ID is shown in 'gs review list'.
 ### git-spice rebase continue {#gs-rebase-continue}
 
 ```
-gs rebase (rb) continue (c) [flags]
+gs rebase continue [flags]
+gs rebase c [flags]
+gs rbc [flags]
 ```
 
 Continue an interrupted operation
@@ -1713,7 +1797,9 @@ and use --edit to override it.
 ### git-spice rebase abort {#gs-rebase-abort}
 
 ```
-gs rebase (rb) abort (a)
+gs rebase abort
+gs rebase a
+gs rba
 ```
 
 Abort an operation
@@ -1733,7 +1819,8 @@ even if a git-spice operation is not currently in progress.
 ### git-spice up {#gs-up}
 
 ```
-gs up (u) [<n>] [flags]
+gs up [<n>] [flags]
+gs u [<n>] [flags]
 ```
 
 Move up one branch
@@ -1757,7 +1844,8 @@ Use the -n flag to print the branch without checking it out.
 ### git-spice down {#gs-down}
 
 ```
-gs down (d) [<n>] [flags]
+gs down [<n>] [flags]
+gs d [<n>] [flags]
 ```
 
 Move down one branch
@@ -1781,7 +1869,8 @@ Use the -n flag to print the branch without checking it out.
 ### git-spice top {#gs-top}
 
 ```
-gs top (U) [flags]
+gs top [flags]
+gs U [flags]
 ```
 
 Move to the top of the stack
@@ -1801,7 +1890,8 @@ Use the -n flag to print the branch without checking it out.
 ### git-spice bottom {#gs-bottom}
 
 ```
-gs bottom (D) [flags]
+gs bottom [flags]
+gs D [flags]
 ```
 
 Move to the bottom of the stack

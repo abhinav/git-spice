@@ -1,4 +1,6 @@
-Usage: gs rebase (rb) abort (a)
+Usage: gs rebase abort
+       gs rebase a
+       gs rba
 
 Abort an operation
 

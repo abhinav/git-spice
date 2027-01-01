@@ -1,4 +1,6 @@
-Usage: gs commit (c) amend (a) [flags]
+Usage: gs commit amend [flags]
+       gs commit a [flags]
+       gs ca [flags]
 
 Amend the current commit
 

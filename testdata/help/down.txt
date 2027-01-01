@@ -1,4 +1,5 @@
-Usage: gs down (d) [<n>] [flags]
+Usage: gs down [<n>] [flags]
+       gs d [<n>] [flags]
 
 Move down one branch
 

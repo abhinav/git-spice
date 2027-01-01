@@ -1,4 +1,6 @@
-Usage: gs branch (b) submit (s) [flags]
+Usage: gs branch submit [flags]
+       gs branch s [flags]
+       gs bs [flags]
 
 Submit a branch
 

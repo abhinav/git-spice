@@ -1,0 +1,15 @@
+Usage: gs upstack <command> [flags]
+       gs us <command> [flags]
+
+Global Flags:
+  -h, --help           Show help for the command
+      --version        Print version information and quit
+  -v, --verbose        Enable verbose output ($GIT_SPICE_VERBOSE)
+  -C, --dir=DIR        Change to DIR before doing anything
+      --[no-]prompt    Whether to prompt for missing information
+
+Stack
+  upstack (us) submit (s)     Submit a branch and those above it
+  upstack (us) restack (r)    Restack a branch and its upstack
+  upstack (us) onto (o)       Move a branch onto another branch
+  upstack (us) delete (d)     Delete all branches above the current branch

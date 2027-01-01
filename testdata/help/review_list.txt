@@ -1,4 +1,5 @@
-Usage: gs review list (ls) [flags]
+Usage: gs review list [flags]
+       gs review ls [flags]
 
 List review comments
 

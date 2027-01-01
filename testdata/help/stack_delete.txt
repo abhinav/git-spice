@@ -1,4 +1,6 @@
-Usage: gs stack (s) delete (d) [flags]
+Usage: gs stack delete [flags]
+       gs stack d [flags]
+       gs sd [flags]
 
 Delete all branches in a stack
 

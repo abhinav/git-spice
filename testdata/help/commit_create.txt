@@ -1,4 +1,6 @@
-Usage: gs commit (c) create (c) [flags]
+Usage: gs commit create [flags]
+       gs commit c [flags]
+       gs cc [flags]
 
 Create a new commit
 

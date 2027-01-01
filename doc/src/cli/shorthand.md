@@ -15,19 +15,23 @@ run the command with the `--help` flag.
 
 ```freeze language="terminal"
 {green}${reset} gs branch create --help
-Usage: gs branch (b) create (c) [<name>] [flags]
+Usage: gs branch create [<name>] [flags]
+       gs branch c [<name>] [flags]
+       gs bc [<name>] [flags]
 
 {gray}# ...{reset}
 ```
 
-The shorthand for a command is the bits in parentheses joined together.
+Only the first alias of each word is used to form the shorthand.
 For example, the shorthand for $$gs branch create$$ above is `gs bc`.
 
 As another example, the shorthand for $$gs branch checkout$$ is `gs bco`.
 
 ```freeze language="terminal"
 {green}${reset} gs branch checkout --help
-Usage: gs branch (b) checkout (co) [<branch>] [flags]
+Usage: gs branch checkout [<branch>] [flags]
+       gs branch co [<branch>] [flags]
+       gs bco [<branch>] [flags]
 
 {gray}# ...{reset}
 ```
@@ -37,7 +41,10 @@ For example, $$gs branch delete$$ has two aliases: `d` and `rm`.
 
 ```freeze language="terminal"
 {green}${reset} gs branch delete --help
-Usage: gs branch (b) delete (d,rm) [<branches> ...] [flags]
+Usage: gs branch delete [<branches> ...] [flags]
+       gs branch d [<branches> ...] [flags]
+       gs branch rm [<branches> ...] [flags]
+       gs bd [<branches> ...] [flags]
 
 {gray}# ...{reset}
 ```

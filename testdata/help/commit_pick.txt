@@ -1,4 +1,6 @@
-Usage: gs commit (c) pick (p) [<commit>] [flags]
+Usage: gs commit pick [<commit>] [flags]
+       gs commit p [<commit>] [flags]
+       gs cp [<commit>] [flags]
 
 Cherry-pick a commit
 

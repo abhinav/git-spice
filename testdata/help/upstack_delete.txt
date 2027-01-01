@@ -1,4 +1,6 @@
-Usage: gs upstack (us) delete (d) [flags]
+Usage: gs upstack delete [flags]
+       gs upstack d [flags]
+       gs usd [flags]
 
 Delete all branches above the current branch
 
