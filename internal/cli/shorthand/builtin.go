@@ -96,6 +96,10 @@ func ForNode(n *kong.Node) (string, bool) {
 	return strings.Join(fragments, ""), true
 }
 
+// builtinFragments returns the first alias of each command in command-line order.
+// For example, "branch rename" yields "b" and "rn".
+// It reports false unless n is a multi-word leaf command
+// with an alias at every level.
 func builtinFragments(n *kong.Node) ([]string, bool) {
 	if n == nil || n.Type != kong.CommandNode || len(n.Aliases) == 0 {
 		return nil, false

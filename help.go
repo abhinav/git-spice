@@ -76,14 +76,7 @@ func helpPrinter(_ kong.HelpOptions, ctx *kong.Context) error {
 		w.printCommand(ctx.Model, selected)
 	}
 
-	// For the help of the top-level command,
-	// print a note about shorthand aliases.
 	if len(ctx.Command()) == 0 {
-		w.Print("")
-		w.Wrap("When every word of a multi-word command has an alias, " +
-			"join the first aliases to form the built-in shorthand. " +
-			"For example, branch (b) rename (rn,mv) gives brn.")
-
 		w.Print("")
 		w.Print("Environment variables:")
 		w.Print("  GIT_SPICE=1    Set for all commands spawned by git-spice")
@@ -157,7 +150,10 @@ func (w *helpWriter) printApp(app *kong.Application) {
 	cmds := app.Leaves(true)
 	if len(cmds) > 0 && app.HelpFlag != nil {
 		w.Print("")
-		w.Printf(`Run "%s <command> --help" for more information on a command.`, app.Name)
+		w.Print("Most commands have a shorthand.")
+		w.Printf(`Run "%s <command> --help" to see the available forms.`, app.Name)
+		w.Printf("  %s bc  => %s branch create", app.Name, app.Name)
+		w.Printf("  %s brn => %s branch rename", app.Name, app.Name)
 	}
 }
 
@@ -359,6 +355,9 @@ func (w *helpWriter) writeTwoColumns(rows [][2]string) {
 	}
 }
 
+// commandUsage returns usage lines starting with the canonical invocation.
+// Each alias of cmd follows on its own line, keeping the canonical parent names.
+// The built-in shorthand comes last, if available.
 func commandUsage(app string, cmd *kong.Node) []string {
 	// Kong prefixes the summary with the path including parenthesized aliases.
 	// Keep its argument and flag syntax for every invocation.

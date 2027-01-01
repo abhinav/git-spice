@@ -97,10 +97,10 @@ Configuration (🔧):
   spice.secret.backend          Backend to use for secret storage
                                 ($GIT_SPICE_SECRET_BACKEND).
 
-Run "gs <command> --help" for more information on a command.
-
-When every word of a multi-word command has an alias, join the first aliases to
-form the built-in shorthand. For example, branch (b) rename (rn,mv) gives brn.
+Most commands have a shorthand.
+Run "gs <command> --help" to see the available forms.
+  gs bc  => gs branch create
+  gs brn => gs branch rename
 
 Environment variables:
   GIT_SPICE=1    Set for all commands spawned by git-spice
