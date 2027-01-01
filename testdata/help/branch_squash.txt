@@ -1,5 +1,6 @@
-Usage: gs branch (b) squash (sq) [flags]
-Shorthand: gs bsq
+Usage: gs branch squash [flags]
+       gs branch sq [flags]
+       gs bsq [flags]
 
 Squash a branch into one commit
 

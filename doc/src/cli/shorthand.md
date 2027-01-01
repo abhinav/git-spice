@@ -8,48 +8,36 @@ description: >-
 
 # CLI shorthands
 
-git-spice comes built-in with short versions of most commands
-to make them easier to remember and type.
-To determine the shorthand for a command,
-run the command with the `--help` flag.
+Most git-spice commands have a built-in shorthand.
+For example, you can type `gs bc` for $$gs branch create$$
+or `gs bco` for $$gs branch checkout$$.
+
+Run a command with `--help` to see its aliases and shorthand
+on separate usage lines (<!-- gs:version unreleased -->).
 
 ```freeze language="terminal"
 {green}${reset} gs branch create --help
-Usage: gs branch (b) create (c) [<name>] [flags]
+Usage: gs branch create [<name>] [flags]
+       gs branch c [<name>] [flags]
+       gs bc [<name>] [flags]
 
 {gray}# ...{reset}
 ```
 
-The shorthand for a command is the bits in parentheses joined together.
-For example, the shorthand for $$gs branch create$$ above is `gs bc`.
-
-As another example, the shorthand for $$gs branch checkout$$ is `gs bco`.
-
-```freeze language="terminal"
-{green}${reset} gs branch checkout --help
-Usage: gs branch (b) checkout (co) [<branch>] [flags]
-
-{gray}# ...{reset}
-```
-
-Some commands have multiple aliases, but there's always only one shorthand.
-For example, $$gs branch delete$$ has two aliases: `d` and `rm`.
+In the command list from `gs --help`, aliases appear in parentheses.
+When every word of a multi-word command has an alias,
+the first alias of each word forms the built-in shorthand.
+For example, `branch (b) delete (d,rm)` gives you `gs bd`.
+You can also use `rm` as a separate word in `gs branch rm` or `gs b rm`.
 
 ```freeze language="terminal"
 {green}${reset} gs branch delete --help
-Usage: gs branch (b) delete (d,rm) [<branches> ...] [flags]
+Usage: gs branch delete [<branches> ...] [flags]
+       gs branch d [<branches> ...] [flags]
+       gs branch rm [<branches> ...] [flags]
+       gs bd [<branches> ...] [flags]
 
 {gray}# ...{reset}
-```
-
-So valid ways to invoke the command are:
-
-```freeze language="terminal"
-{green}${reset} gs bd
-{green}${reset} gs b d
-{green}${reset} gs b rm
-{green}${reset} gs branch rm
-{green}${reset} gs branch delete
 ```
 
 !!! question "When to use built-in shorthands?"

@@ -1,5 +1,6 @@
-Usage: gs downstack (ds) submit (s) [flags]
-Shorthand: gs dss
+Usage: gs downstack submit [flags]
+       gs downstack s [flags]
+       gs dss [flags]
 
 Submit a branch and those below it
 

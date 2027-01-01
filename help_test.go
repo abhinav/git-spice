@@ -33,20 +33,15 @@ func TestHelp(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	// Collect all commands to test
-	var commands []struct {
+	// Cover the root, a command group with an alias, and every visible leaf.
+	type command struct {
 		name string
 		path []string
 	}
-
-	// Add root help
-	commands = append(commands, struct {
-		name string
-		path []string
-	}{
-		name: "gs",
-		path: []string{},
-	})
+	commands := []command{
+		{name: "gs"},
+		{name: "branch", path: []string{"branch"}},
+	}
 
 	// Collect all leaf commands (exclude hidden)
 	for _, node := range parser.Model.Leaves(true) {
@@ -56,10 +51,7 @@ func TestHelp(t *testing.T) {
 			path = append([]string{n.Name}, path...)
 		}
 		if len(path) > 0 {
-			commands = append(commands, struct {
-				name string
-				path []string
-			}{
+			commands = append(commands, command{
 				name: strings.Join(path, " "),
 				path: path,
 			})

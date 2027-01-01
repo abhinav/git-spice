@@ -1,5 +1,6 @@
-Usage: gs branch (b) create (c) [<name>] [flags]
-Shorthand: gs bc
+Usage: gs branch create [<name>] [flags]
+       gs branch c [<name>] [flags]
+       gs bc [<name>] [flags]
 
 Create a new branch
 

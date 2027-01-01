@@ -1,5 +1,6 @@
-Usage: gs log (l) long (l) [flags]
-Shorthand: gs ll
+Usage: gs log long [flags]
+       gs log l [flags]
+       gs ll [flags]
 
 List branches and commits
 

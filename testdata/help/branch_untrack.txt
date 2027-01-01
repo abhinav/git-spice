@@ -1,5 +1,6 @@
-Usage: gs branch (b) untrack (untr) [<branch>]
-Shorthand: gs buntr
+Usage: gs branch untrack [<branch>]
+       gs branch untr [<branch>]
+       gs buntr [<branch>]
 
 Forget a tracked branch
 

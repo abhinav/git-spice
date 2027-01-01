@@ -1,5 +1,6 @@
-Usage: gs downstack (ds) merge (m) [flags]
-Shorthand: gs dsm
+Usage: gs downstack merge [flags]
+       gs downstack m [flags]
+       gs dsm [flags]
 
 Merge a branch and those below it
 

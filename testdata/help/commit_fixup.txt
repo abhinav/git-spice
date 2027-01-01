@@ -1,5 +1,6 @@
-Usage: gs commit (c) fixup (f) [<commit>] [flags]
-Shorthand: gs cf
+Usage: gs commit fixup [<commit>] [flags]
+       gs commit f [<commit>] [flags]
+       gs cf [<commit>] [flags]
 
 Fixup a commit below the current commit
 

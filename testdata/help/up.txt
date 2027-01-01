@@ -1,4 +1,5 @@
-Usage: gs up (u) [<n>] [flags]
+Usage: gs up [<n>] [flags]
+       gs u [<n>] [flags]
 
 Move up one branch
 

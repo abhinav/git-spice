@@ -1,5 +1,6 @@
-Usage: gs downstack (ds) restack (r) [flags]
-Shorthand: gs dsr
+Usage: gs downstack restack [flags]
+       gs downstack r [flags]
+       gs dsr [flags]
 
 Restack a branch and its downstack
 

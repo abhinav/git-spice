@@ -1,5 +1,6 @@
-Usage: gs upstack (us) submit (s) [flags]
-Shorthand: gs uss
+Usage: gs upstack submit [flags]
+       gs upstack s [flags]
+       gs uss [flags]
 
 Submit a branch and those above it
 

@@ -1,5 +1,6 @@
-Usage: gs branch (b) checkout (co) [<branch>] [flags]
-Shorthand: gs bco
+Usage: gs branch checkout [<branch>] [flags]
+       gs branch co [<branch>] [flags]
+       gs bco [<branch>] [flags]
 
 Switch to a branch
 

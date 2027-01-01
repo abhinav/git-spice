@@ -99,11 +99,8 @@ Configuration (🔧):
 
 Run "gs <command> --help" for more information on a command.
 
-When every part of a multi-word command has an alias, their first aliases can
-be combined into a shorthand. Additional aliases can only be used separately,
-not combined into shorthands. For example:
-  gs bc  => gs branch create
-  gs brn => gs branch rename (use "gs b mv", not "gs bmv")
+When every word of a multi-word command has an alias, join the first aliases to
+form the built-in shorthand. For example, branch (b) rename (rn,mv) gives brn.
 
 Environment variables:
   GIT_SPICE=1    Set for all commands spawned by git-spice

@@ -1,5 +1,7 @@
-Usage: gs branch (b) delete (d,rm) [<branches> ...] [flags]
-Shorthand: gs bd
+Usage: gs branch delete [<branches> ...] [flags]
+       gs branch d [<branches> ...] [flags]
+       gs branch rm [<branches> ...] [flags]
+       gs bd [<branches> ...] [flags]
 
 Delete branches
 

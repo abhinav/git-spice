@@ -1,5 +1,7 @@
-Usage: gs branch (b) rename (rn,mv) [<old-name> [<new-name>]]
-Shorthand: gs brn
+Usage: gs branch rename [<old-name> [<new-name>]]
+       gs branch rn [<old-name> [<new-name>]]
+       gs branch mv [<old-name> [<new-name>]]
+       gs brn [<old-name> [<new-name>]]
 
 Rename a branch
 

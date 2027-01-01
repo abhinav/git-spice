@@ -1,5 +1,6 @@
-Usage: gs downstack (ds) edit (e) [flags]
-Shorthand: gs dse
+Usage: gs downstack edit [flags]
+       gs downstack e [flags]
+       gs dse [flags]
 
 Edit the order of branches below a branch
 

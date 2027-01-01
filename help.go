@@ -80,11 +80,9 @@ func helpPrinter(_ kong.HelpOptions, ctx *kong.Context) error {
 	// print a note about shorthand aliases.
 	if len(ctx.Command()) == 0 {
 		w.Print("")
-		w.Wrap("When every part of a multi-word command has an alias, their first aliases can be combined into a shorthand. Additional aliases can only be used separately, not combined into shorthands. For example:")
-		w.Printf("  %s bc  => %s branch create", ctx.Model.Name, ctx.Model.Name)
-		w.Printf("  %s brn => %s branch rename (use %q, not %q)",
-			ctx.Model.Name, ctx.Model.Name,
-			ctx.Model.Name+" b mv", ctx.Model.Name+" bmv")
+		w.Wrap("When every word of a multi-word command has an alias, " +
+			"join the first aliases to form the built-in shorthand. " +
+			"For example, branch (b) rename (rn,mv) gives brn.")
 
 		w.Print("")
 		w.Print("Environment variables:")
@@ -164,9 +162,10 @@ func (w *helpWriter) printApp(app *kong.Application) {
 }
 
 func (w *helpWriter) printCommand(app *kong.Application, cmd *kong.Node) {
-	w.Printf("Usage: %s %s", app.Name, cmd.Summary())
-	if short, ok := shorthand.ForNode(cmd); ok {
-		w.Printf("Shorthand: %s %s", app.Name, short)
+	usage := commandUsage(app.Name, cmd)
+	w.Printf("Usage: %s", usage[0])
+	for _, alternative := range usage[1:] {
+		w.Printf("       %s", alternative)
 	}
 	w.printNodeDetail(cmd, true)
 }
@@ -358,6 +357,31 @@ func (w *helpWriter) writeTwoColumns(rows [][2]string) {
 			w.Printf("%s%s", offsetStr, line)
 		}
 	}
+}
+
+func commandUsage(app string, cmd *kong.Node) []string {
+	// Kong prefixes the summary with the path including parenthesized aliases.
+	// Keep its argument and flag syntax for every invocation.
+	suffix := strings.TrimPrefix(cmd.Summary(), cmd.Path())
+	parent := cmdFullNameWithPrefix(cmd.Parent, app)
+	usage := []string{parent + " " + cmd.Name + suffix}
+	for _, alias := range cmd.Aliases {
+		usage = append(usage, parent+" "+alias+suffix)
+	}
+	if short, ok := shorthand.ForNode(cmd); ok {
+		usage = append(usage, app+" "+short+suffix)
+	}
+	return usage
+}
+
+func cmdFullNameWithPrefix(node *kong.Node, prefix string) string {
+	var parts []string
+	for n := node; n != nil && n.Type == kong.CommandNode; n = n.Parent {
+		parts = append(parts, n.Name)
+	}
+	parts = append(parts, prefix)
+	slices.Reverse(parts)
+	return strings.Join(parts, " ")
 }
 
 // helpFlagGroup represents a group of flags with their metadata.
