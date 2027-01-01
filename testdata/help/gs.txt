@@ -97,8 +97,9 @@ Configuration (🔧):
   spice.secret.backend          Backend to use for secret storage
                                 ($GIT_SPICE_SECRET_BACKEND).
 
-Most commands have a shorthand.
-Run "gs <command> --help" to see the available forms.
+Run "gs <command> --help" for more information on a command.
+
+Most commands have a shorthand. For example:
   gs bc  => gs branch create
   gs brn => gs branch rename
 

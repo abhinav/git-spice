@@ -1,0 +1,13 @@
+Usage: gs log <command> [flags]
+       gs l <command> [flags]
+
+Global Flags:
+  -h, --help           Show help for the command
+      --version        Print version information and quit
+  -v, --verbose        Enable verbose output ($GIT_SPICE_VERBOSE)
+  -C, --dir=DIR        Change to DIR before doing anything
+      --[no-]prompt    Whether to prompt for missing information
+
+Log
+  log (l) short (s)    List branches
+  log (l) long (l)     List branches and commits

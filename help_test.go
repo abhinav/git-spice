@@ -33,28 +33,30 @@ func TestHelp(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	// Cover the root, a command group with an alias, and every visible leaf.
 	type command struct {
 		name string
 		path []string
 	}
-	commands := []command{
-		{name: "gs"},
-		{name: "branch", path: []string{"branch"}},
-	}
+	commands := []command{{name: "gs"}}
 
-	// Collect all leaf commands (exclude hidden)
+	// Visit each visible command group once, before its first leaf.
+	seen := make(map[string]struct{})
 	for _, node := range parser.Model.Leaves(true) {
-		// Build the command path
 		var path []string
 		for n := node; n != nil && n.Type == kong.CommandNode; n = n.Parent {
 			path = append([]string{n.Name}, path...)
 		}
-		if len(path) > 0 {
-			commands = append(commands, command{
-				name: strings.Join(path, " "),
-				path: path,
-			})
+
+		for i := 1; i <= len(path); i++ {
+			// Appending --help must not overwrite the next command in path.
+			prefix := path[:i:i]
+			name := strings.Join(prefix, " ")
+			if _, ok := seen[name]; ok {
+				continue
+			}
+			seen[name] = struct{}{}
+
+			commands = append(commands, command{name: name, path: prefix})
 		}
 	}
 

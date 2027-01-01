@@ -150,8 +150,10 @@ func (w *helpWriter) printApp(app *kong.Application) {
 	cmds := app.Leaves(true)
 	if len(cmds) > 0 && app.HelpFlag != nil {
 		w.Print("")
-		w.Print("Most commands have a shorthand.")
-		w.Printf(`Run "%s <command> --help" to see the available forms.`, app.Name)
+		w.Printf(`Run "%s <command> --help" for more information on a command.`, app.Name)
+
+		w.Print("")
+		w.Print("Most commands have a shorthand. For example:")
 		w.Printf("  %s bc  => %s branch create", app.Name, app.Name)
 		w.Printf("  %s brn => %s branch rename", app.Name, app.Name)
 	}
