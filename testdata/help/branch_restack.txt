@@ -1,4 +1,6 @@
-Usage: gs branch (b) restack (r) [flags]
+Usage: gs branch restack [flags]
+       gs branch r [flags]
+       gs br [flags]
 
 Restack a branch
 

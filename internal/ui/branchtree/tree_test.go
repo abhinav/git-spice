@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"charm.land/lipgloss/v2"
@@ -19,8 +20,8 @@ import (
 func TestWrite(t *testing.T) {
 	p := filepath.FromSlash
 
-	// Fixed time for consistent commit rendering.
-	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
+	// Each synctest clock starts at midnight UTC on January 1, 2000.
+	now := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 	tests := []struct {
 		name string
@@ -199,8 +200,8 @@ func TestWrite(t *testing.T) {
 			},
 			want: joinLines(
 				"feat1",
-				"abc1234 Add feature (2 years ago)",
-				"def5678 Fix bug (2 years ago)",
+				"abc1234 Add feature (2 hours ago)",
+				"def5678 Fix bug (1 hour ago)",
 			),
 		},
 		{
@@ -305,7 +306,7 @@ func TestWrite(t *testing.T) {
 			},
 			want: joinLines(
 				"feat1 (#42 open) [wt: "+p("~/feat1")+"] (needs restack) (⇡1) ◀",
-				"abc1234 WIP (2 years ago)",
+				"abc1234 WIP (30 minutes ago)",
 			),
 		},
 	}
@@ -321,9 +322,11 @@ func TestWrite(t *testing.T) {
 				opts.CommitStyle = plainCommitStyle()
 			}
 
-			var sb strings.Builder
-			require.NoError(t, Write(&sb, tt.give, opts))
-			assert.Equal(t, tt.want, ansi.Strip(sb.String()))
+			synctest.Test(t, func(t *testing.T) {
+				var sb strings.Builder
+				require.NoError(t, Write(&sb, tt.give, opts))
+				assert.Equal(t, tt.want, ansi.Strip(sb.String()))
+			})
 		})
 	}
 }

@@ -1,4 +1,5 @@
-Usage: gs top (U) [flags]
+Usage: gs top [flags]
+       gs U [flags]
 
 Move to the top of the stack
 

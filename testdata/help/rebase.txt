@@ -1,0 +1,13 @@
+Usage: gs rebase <command> [flags]
+       gs rb <command> [flags]
+
+Global Flags:
+  -h, --help           Show help for the command
+      --version        Print version information and quit
+  -v, --verbose        Enable verbose output ($GIT_SPICE_VERBOSE)
+  -C, --dir=DIR        Change to DIR before doing anything
+      --[no-]prompt    Whether to prompt for missing information
+
+Rebase
+  rebase (rb) continue (c)    Continue an interrupted operation
+  rebase (rb) abort (a)       Abort an operation

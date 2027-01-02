@@ -1,4 +1,6 @@
-Usage: gs branch (b) onto (on) [<onto>] [flags]
+Usage: gs branch onto [<onto>] [flags]
+       gs branch on [<onto>] [flags]
+       gs bon [<onto>] [flags]
 
 Move a branch onto another branch
 

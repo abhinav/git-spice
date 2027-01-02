@@ -1,4 +1,6 @@
-Usage: gs repo (r) restack (r) [flags]
+Usage: gs repo restack [flags]
+       gs repo r [flags]
+       gs rr [flags]
 
 Restack all tracked branches
 

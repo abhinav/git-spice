@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"go.abhg.dev/gs/internal/git"
+	"go.abhg.dev/gs/internal/sliceutil"
 	"go.abhg.dev/gs/internal/spice/state"
 )
 
@@ -14,47 +15,53 @@ import (
 func (s *Service) ForgetBranch(ctx context.Context, name string) error {
 	// This does not use LookupBranch because we don't care if the branch
 	// doesn't actually exist, we just want to update the upstacks.
-	branch, err := s.store.LookupBranch(ctx, name)
+	branchTx := s.store.BeginBranchTx()
+	branches, err := branchTx.LookupBranches(ctx, []string{name})
 	if err != nil {
 		if errors.Is(err, state.ErrNotExist) {
 			return nil
 		}
 		return fmt.Errorf("lookup branch: %w", err)
 	}
+	branch := branches[0]
 
 	// Similarly, this doesn't use ListAbove
 	// because we don't want the deleted branch to be removed yet.
-	branchTx := s.store.BeginBranchTx()
-	for candidate, err := range s.store.ListBranches(ctx) {
-		if err != nil {
-			return fmt.Errorf("list branches: %w", err)
-		}
+	names, err := sliceutil.CollectErr(s.store.ListBranches(ctx))
+	if err != nil {
+		return fmt.Errorf("list branches: %w", err)
+	}
+	branches, err = branchTx.LookupBranches(ctx, names)
+	if err != nil {
+		return fmt.Errorf("lookup branches: %w", err)
+	}
+	var updates []state.UpsertRequest
+	for i, candidate := range names {
 
 		if candidate == name {
 			continue
 		}
 
-		info, err := s.store.LookupBranch(ctx, candidate)
-		if err != nil {
-			return fmt.Errorf("lookup %v: %w", candidate, err)
-		}
+		info := branches[i]
 
 		if info.Base != name {
 			continue
 		}
 
-		if err := branchTx.Upsert(ctx, state.UpsertRequest{
+		updates = append(updates, state.UpsertRequest{
 			Name:     candidate,
 			Base:     branch.Base,
 			BaseHash: branch.BaseHash,
-		}); err != nil {
-			return fmt.Errorf("change base of %v to %v: %w", candidate, branch.Base, err)
-		}
+		})
+	}
+	if err := branchTx.UpsertMany(ctx, updates); err != nil {
+		return fmt.Errorf("reparent branches onto %q: %w", branch.Base, err)
+	}
+	for _, update := range updates {
 		s.log.Debug("Updating upstack branch to new base",
-			"branch", candidate,
+			"branch", update.Name,
 			"newBase", branch.Base,
 		)
-
 	}
 
 	if err := branchTx.Delete(ctx, name); err != nil {
@@ -94,13 +101,17 @@ func (s *Service) RenameBranch(ctx context.Context, oldName, newName string) err
 	}
 
 	// Point the branches above the old branch to the new branch.
-	for _, above := range aboves {
-		if err := tx.Upsert(ctx, state.UpsertRequest{
+	updates := make([]state.UpsertRequest, len(aboves))
+	for i, above := range aboves {
+		updates[i] = state.UpsertRequest{
 			Name: above,
 			Base: newName,
-		}); err != nil {
-			return fmt.Errorf("update branch %v to point to %v: %w", above, newName, err)
 		}
+	}
+	if err := tx.UpsertMany(ctx, updates); err != nil {
+		return fmt.Errorf("reparent branches onto %q: %w", newName, err)
+	}
+	for _, above := range aboves {
 		s.log.Debug("Updating upstack branch to new name", "upstack", above)
 	}
 

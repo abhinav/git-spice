@@ -5,6 +5,7 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -114,6 +115,8 @@ func (s *Service) LoadBranches(ctx context.Context) ([]LoadBranchItem, error) {
 	//
 	// This will also update the LoadBranchItem instances
 	// to reflect these changes so we're not re-reading the state.
+	var updates []state.UpsertRequest
+	var updateIndexes []int
 	for i, item := range items {
 		origBase := item.Base
 		base, baseHash := item.Base, item.BaseHash
@@ -125,31 +128,46 @@ func (s *Service) LoadBranches(ctx context.Context) ([]LoadBranchItem, error) {
 		}
 
 		if base != origBase {
-			if err := tx.Upsert(ctx, state.UpsertRequest{
+			updates = append(updates, state.UpsertRequest{
 				Name:     item.Name,
 				Base:     base,
 				BaseHash: baseHash,
-			}); err != nil {
-				s.log.Warn("Could not update base of branch upstack from deleted branch",
-					"branch", item.Name,
-					"newBase", item.Base,
-					"error", err,
-				)
-				continue
-			}
-
-			item.Base = base
-			item.BaseHash = baseHash
-			items[i] = item
+			})
+			updateIndexes = append(updateIndexes, i)
 		}
+	}
+	batchErr := tx.UpsertMany(ctx, updates)
+	rejected, _ := errors.AsType[*state.UpsertManyError](batchErr)
+	var failure int
+	for i, update := range updates {
+		updateErr := batchErr
+		if rejected != nil {
+			updateErr = nil
+			if failure < len(rejected.Indexes) && rejected.Indexes[failure] == i {
+				updateErr = rejected.Errors[failure]
+				failure++
+			}
+		}
+		if updateErr != nil {
+			s.log.Warn("Could not update base of branch upstack from deleted branch",
+				"branch", update.Name, "newBase", update.Base, "error", updateErr)
+			continue
+		}
+		item := &items[updateIndexes[i]]
+		item.Base, item.BaseHash = update.Base, update.BaseHash
 	}
 
 	// At this point, the deleted branches should not have any branches above them,
 	// except those that we failed to update above.
 	// Delete what we can, log the rest.
-	for name := range deletedBranches {
-		if err := tx.Delete(ctx, name); err != nil {
-			s.log.Warn("Unable to delete branch", "branch", name, "error", err)
+	deletedNames := slices.Collect(maps.Keys(deletedBranches))
+	if err := tx.DeleteMany(ctx, deletedNames); err != nil {
+		if rejected, ok := errors.AsType[*state.DeleteManyError](err); ok {
+			for i, index := range rejected.Indexes {
+				s.log.Warn("Unable to delete branch", "branch", deletedNames[index], "error", rejected.Errors[i])
+			}
+		} else {
+			s.log.Warn("Unable to delete branches", "error", err)
 		}
 	}
 

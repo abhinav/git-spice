@@ -16,6 +16,7 @@ import (
 	"go.abhg.dev/gs/internal/git"
 	"go.abhg.dev/gs/internal/must"
 	"go.abhg.dev/gs/internal/silog"
+	"go.abhg.dev/gs/internal/sliceutil"
 )
 
 // GitRepository is the subset of the git.Repository API used by the state package.
@@ -27,6 +28,7 @@ type GitRepository interface {
 	ReadObject(ctx context.Context, typ git.Type, hash git.Hash, dst io.Writer) error
 	ReadObjects(ctx context.Context, hashes []git.Hash) (*git.ObjectBatchReader, error)
 	WriteObject(ctx context.Context, typ git.Type, src io.Reader) (git.Hash, error)
+	WriteBlobs(ctx context.Context, blobs iter.Seq2[[]byte, error]) iter.Seq2[git.Hash, error]
 
 	ListTree(ctx context.Context, tree git.Hash, opts git.ListTreeOptions) iter.Seq2[git.TreeEntry, error]
 	CommitTree(ctx context.Context, req git.CommitTreeRequest) (git.Hash, error)
@@ -160,12 +162,18 @@ func (g *GitBackend) GetMany(ctx context.Context, reqs []GetRequest) error {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
 
+	return g.readMany(ctx, g.ref, "", reqs)
+}
+
+// readMany reads a non-empty batch. Live-ref callers hold the backend lock;
+// snapshots pass their pinned commit and tree and do not need that lock.
+func (g *GitBackend) readMany(ctx context.Context, treeish string, tree git.Hash, reqs []GetRequest) error {
 	hashes := make([]git.Hash, 0, len(reqs))
 	var missing []int
 	var missingKeys []string
 	if len(reqs) == 1 {
 		// Resolve an isolated key directly, avoiding a listing of the whole store.
-		hash, err := g.repo.HashAt(ctx, g.ref, reqs[0].Key)
+		hash, err := g.repo.HashAt(ctx, treeish, reqs[0].Key)
 		if err != nil {
 			if errors.Is(err, git.ErrNotExist) {
 				return &MissingKeysError{Indexes: []int{0}, Keys: []string{reqs[0].Key}}
@@ -176,9 +184,12 @@ func (g *GitBackend) GetMany(ctx context.Context, reqs []GetRequest) error {
 	} else {
 		// Pin the ref to an immutable tree and resolve all keys from one listing,
 		// rather than starting a HashAt process for each path.
-		tree, err := g.repo.PeelToTree(ctx, g.ref)
-		if err != nil && !errors.Is(err, git.ErrNotExist) {
-			return fmt.Errorf("get store tree: %w", err)
+		var err error
+		if tree == "" {
+			tree, err = g.repo.PeelToTree(ctx, treeish)
+			if err != nil && !errors.Is(err, git.ErrNotExist) {
+				return fmt.Errorf("get store tree: %w", err)
+			}
 		}
 
 		byKey := make(map[string]git.Hash)
@@ -462,26 +473,39 @@ func (g *GitBackend) writeSets(
 	ctx context.Context,
 	sets []SetRequest,
 ) ([]git.Hash, error) {
-	blobs := make([]git.Hash, len(sets))
-	for i, set := range sets {
-		must.NotBeBlankf(set.Key, "key must not be blank")
-
-		var buf bytes.Buffer
-		enc := jsontext.NewEncoder(
-			&buf,
-			jsontext.WithIndent("  "),
-		)
-		if err := json.MarshalEncode(enc, set.Value); err != nil {
-			return nil, fmt.Errorf("encode JSON: %w", err)
-		}
-
-		blob, err := g.repo.WriteObject(ctx, git.BlobType, &buf)
-		if err != nil {
-			return nil, fmt.Errorf("write object: %w", err)
-		}
-		blobs[i] = blob
+	if len(sets) == 0 {
+		return nil, nil
 	}
-	return blobs, nil
+	blobs := func(yield func([]byte, error) bool) {
+		var buf bytes.Buffer
+		for _, set := range sets {
+			must.NotBeBlankf(set.Key, "key must not be blank")
+			buf.Reset()
+			enc := jsontext.NewEncoder(&buf, jsontext.WithIndent("  "))
+			if err := json.MarshalEncode(enc, set.Value); err != nil {
+				yield(nil, fmt.Errorf("encode JSON for %q: %w", set.Key, err))
+				return
+			}
+			// WriteBlobs consumes the bytes before advancing this producer.
+			if !yield(buf.Bytes(), nil) {
+				return
+			}
+		}
+	}
+	// A single value needs no pipeline or temporary files.
+	if len(sets) == 1 {
+		for body, err := range blobs {
+			if err != nil {
+				return nil, err
+			}
+			hash, err := g.repo.WriteObject(ctx, git.BlobType, bytes.NewReader(body))
+			if err != nil {
+				return nil, fmt.Errorf("write object: %w", err)
+			}
+			return []git.Hash{hash}, nil
+		}
+	}
+	return sliceutil.CollectErr(g.repo.WriteBlobs(ctx, blobs))
 }
 
 type gitSnapshot struct {
@@ -501,6 +525,21 @@ func (s *gitSnapshot) Get(
 		return ErrNotExist
 	}
 	return s.backend.read(ctx, s.commit.String(), key, dst)
+}
+
+func (s *gitSnapshot) GetMany(ctx context.Context, reqs []GetRequest) error {
+	if len(reqs) == 0 {
+		return nil
+	}
+	if s.commit == "" {
+		missing := &MissingKeysError{}
+		for i, req := range reqs {
+			missing.Indexes = append(missing.Indexes, i)
+			missing.Keys = append(missing.Keys, req.Key)
+		}
+		return missing
+	}
+	return s.backend.readMany(ctx, s.commit.String(), s.tree, reqs)
 }
 
 func (s *gitSnapshot) Keys(

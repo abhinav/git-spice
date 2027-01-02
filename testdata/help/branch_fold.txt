@@ -1,4 +1,6 @@
-Usage: gs branch (b) fold (fo) [flags]
+Usage: gs branch fold [flags]
+       gs branch fo [flags]
+       gs bfo [flags]
 
 Merge a branch into its base
 

@@ -1,4 +1,5 @@
-Usage: gs bottom (D) [flags]
+Usage: gs bottom [flags]
+       gs D [flags]
 
 Move to the bottom of the stack
 

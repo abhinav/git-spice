@@ -1,4 +1,6 @@
-Usage: gs log (l) short (s) [flags]
+Usage: gs log short [flags]
+       gs log s [flags]
+       gs ls [flags]
 
 List branches
 

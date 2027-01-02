@@ -18,6 +18,7 @@ import (
 	"go.abhg.dev/gs/internal/cli"
 	"go.abhg.dev/gs/internal/forge"
 	"go.abhg.dev/gs/internal/git"
+	"go.abhg.dev/gs/internal/msggen"
 	"go.abhg.dev/gs/internal/must"
 	"go.abhg.dev/gs/internal/silog"
 	"go.abhg.dev/gs/internal/spice"
@@ -70,10 +71,21 @@ type Service interface {
 
 var _ Service = (*spice.Service)(nil)
 
-//go:generate mockgen -typed -destination mocks_test.go -package submit -write_package_comment=false . Service,Store
+//go:generate go tool mockgen -typed -destination mocks_test.go -package submit -write_package_comment=false . Service,Store,MessageHandler
+
+// MessageHandler prepares new CR messages for the invoking submit command.
+type MessageHandler interface {
+	Enabled() bool
+	Configured() bool
+	Generate(context.Context, *msggen.RangeRequest) (string, error)
+}
+
+var _ MessageHandler = (*msggen.Handler)(nil)
 
 // Handler implements support for submission of change requests.
 type Handler struct {
+	Messages MessageHandler // required
+
 	Log        *silog.Logger    // required
 	View       ui.View          // required
 	Repository GitRepository    // required
@@ -194,10 +206,16 @@ func (v *memoizedValue[T]) Get(get func() (T, error)) (T, error) {
 // that are only available to batch submit operations.
 type BatchOptions struct {
 	UpdateOnlyDefault bool `config:"submit.updateOnly" help:"Default value for --update-only in batch submit operations." hidden:"" default:"false"`
+
+	// MessageFiles supplies per-branch messages for new change requests.
+	MessageFiles MessageFiles `name:"message-file" placeholder:"BRANCH:PATH" help:"Read a new CR's message from PATH for BRANCH. First line is the title; remaining text is the body. Repeat for each branch."`
 }
 
 // BatchRequest is a request to submit one or more change requests.
 type BatchRequest struct {
+	// Operation is the batch submit command invoking generation.
+	Operation msggen.OperationKind
+
 	Branches     []string // required
 	Options      *Options
 	BatchOptions *BatchOptions // required
@@ -242,7 +260,7 @@ func (h *Handler) SubmitBatch(
 	stackUpdates := submitStackUpdates{
 		requestedBranches: slices.Clone(req.Branches),
 	}
-	var submittedBranches, completedBranches []string
+	var results []submitResult
 	// A later branch failure must not strand earlier published changes without
 	// their stack representations. Synchronize every completed submission on
 	// every exit from the loop.
@@ -253,8 +271,7 @@ func (h *Handler) SubmitBatch(
 				ctx,
 				opts,
 				&stackUpdates,
-				submittedBranches,
-				completedBranches,
+				results,
 			),
 		)
 	}()
@@ -267,26 +284,26 @@ func (h *Handler) SubmitBatch(
 
 		// Shallow copy the options because submitBranch may modify them.
 		opts := *opts
+		sopts := &submitOptions{
+			fillFromCommits: h.Messages.Enabled() && !h.Messages.Configured(),
+			operation:       req.Operation,
+			Options:         &opts,
+			upstreamBase:    resolvedUpstreams[branchInfo.Base],
+			stackUpdates:    &stackUpdates,
+			MessageFile:     batchOpts.MessageFiles[branch],
+		}
+
 		status, err := h.submitBranch(
 			ctx,
 			graph,
 			branch,
-			&submitOptions{
-				Options:      &opts,
-				upstreamBase: resolvedUpstreams[branchInfo.Base],
-				stackUpdates: &stackUpdates,
-			},
+			sopts,
 		)
-		if status.Submitted {
-			submittedBranches = append(submittedBranches, branch)
-		}
+		results = append(results, status)
 		if err != nil {
 			return fmt.Errorf("submit branch %s: %w", branch, err)
 		}
 		resolvedUpstreams[branch] = status.upstreamBranch
-		if status.Submitted {
-			completedBranches = append(completedBranches, branch)
-		}
 	}
 
 	return nil
@@ -299,6 +316,10 @@ type Request struct {
 
 	// Title and Body are the title and body of the change request.
 	Title, Body string // optional
+
+	// MessageFile supplies the complete message for a new change request.
+	// When set, Title and Body are not used.
+	MessageFile MessageFile // optional
 
 	// Options are the options for the submit operation.
 	Options *Options // optional
@@ -326,7 +347,7 @@ func (h *Handler) Submit(ctx context.Context, req *Request) (retErr error) {
 	}
 
 	stackUpdates := submitStackUpdates{requestedBranches: []string{req.Branch}}
-	var submittedBranches, completedBranches []string
+	var results []submitResult
 	defer func() {
 		retErr = errors.Join(
 			retErr,
@@ -334,8 +355,7 @@ func (h *Handler) Submit(ctx context.Context, req *Request) (retErr error) {
 				ctx,
 				opts,
 				&stackUpdates,
-				submittedBranches,
-				completedBranches,
+				results,
 			),
 		)
 	}()
@@ -345,39 +365,51 @@ func (h *Handler) Submit(ctx context.Context, req *Request) (retErr error) {
 		graph,
 		req.Branch,
 		&submitOptions{
-			Options:      opts,
-			Title:        req.Title,
-			Body:         req.Body,
-			stackUpdates: &stackUpdates,
+			fillFromCommits: h.Messages.Enabled() && !h.Messages.Configured(),
+			operation:       msggen.BranchSubmit,
+			Options:         opts,
+			Title:           req.Title,
+			Body:            req.Body,
+			MessageFile:     req.MessageFile,
+			stackUpdates:    &stackUpdates,
 		},
 	)
-	if status.Submitted {
-		submittedBranches = append(submittedBranches, req.Branch)
-	}
+	results = append(results, status)
 	if err != nil {
 		return fmt.Errorf("submit branch %s: %w", req.Branch, err)
 	}
-	if status.Submitted {
-		completedBranches = append(completedBranches, req.Branch)
-	}
+
 	return nil
 }
 
-type submitStatus struct {
-	// Submitted indicates whether the branch was actually submitted
-	// to a Forge.
-	//
-	// If yes, comments will be added or updated
-	// based on the NavComment option.
-	Submitted bool
-
+// submitResult remains meaningful on failure.
+// An incomplete change still gets navigation updates,
+// but cannot seed native stack reconciliation.
+type submitResult struct {
+	branch         string
+	change         changeSubmission
 	upstreamBranch string
 }
+
+// changeSubmission describes eligibility for post-submit stack updates.
+// It does not claim that local bookkeeping succeeded:
+// those failures remain warnings, and stack updates reload the persisted graph.
+type changeSubmission int
+
+const (
+	changeNotSelected changeSubmission = iota // push-only, skipped, or not reached
+	changeIncomplete                          // selected for creation or update
+	changeComplete                            // selected branch returned without error
+)
 
 type submitOptions struct {
 	*Options
 
+	fillFromCommits bool
+	operation       msggen.OperationKind
+
 	Title, Body  string
+	MessageFile  MessageFile
 	upstreamBase string
 	stackUpdates *submitStackUpdates
 }
@@ -387,7 +419,13 @@ func (h *Handler) submitBranch(
 	graph *spice.BranchGraph,
 	branchToSubmit string,
 	opts *submitOptions,
-) (status submitStatus, err error) {
+) (status submitResult, err error) {
+	status.branch = branchToSubmit
+	defer func() {
+		if status.change == changeIncomplete && err == nil {
+			status.change = changeComplete
+		}
+	}()
 	if branchToSubmit == h.Store.Trunk() {
 		return status, errors.New("cannot submit trunk")
 	}
@@ -398,16 +436,6 @@ func (h *Handler) submitBranch(
 	branch, ok := graph.Lookup(branchToSubmit)
 	if !ok {
 		return status, fmt.Errorf("lookup branch: %w", state.ErrNotExist)
-	}
-
-	// Various code paths down below should call this
-	// if the branch is being published as a CR (new or existing)
-	// so it should get a nav comment.
-	var _needsNavCommentOnce sync.Once
-	needsNavComment := func() {
-		_needsNavCommentOnce.Do(func() {
-			status.Submitted = true
-		})
 	}
 
 	commitHash, err := h.Repository.PeelToCommit(ctx, branchToSubmit)
@@ -705,14 +733,16 @@ func (h *Handler) submitBranch(
 					remote.Push, user, remote.Push, user)
 				log.Errorf("   You can configure git-spice to automatically add this prefix for future branches with:")
 				log.Errorf("       git config --global spice.branchCreate.prefix %v/", user)
-				log.Errorf("3. Use the --force flag to push anyway (not recommended).")
+				log.Errorf("3. Fetch all branches from the remote (e.g. if this was a single-branch clone):")
+				log.Errorf("       git remote set-branches %v '*'", remote.Push)
+				log.Errorf("4. Use the --force flag to push anyway (not recommended).")
 				return status, errors.New("remote cannot fetch pushed branch")
 			}
 		}
 
 		var prepared *preparedBranch
 		if opts.Publish {
-			needsNavComment()
+			status.change = changeIncomplete
 
 			remoteRepo, err := h.upstreamRepository(ctx)
 			if err != nil {
@@ -734,6 +764,7 @@ func (h *Handler) submitBranch(
 				remote.Upstream,
 				remoteRepo,
 				upstreamBranch, branch.Base, upstreamBase,
+				commitHash,
 				pushRepo,
 				opts,
 			)
@@ -795,14 +826,20 @@ func (h *Handler) submitBranch(
 		}
 
 		if prepared != nil {
-			changeID, changeURL, err := prepared.Publish(ctx)
+			created, err := prepared.Publish(ctx)
 			if err != nil {
 				return status, fmt.Errorf("publish change: %w", err)
 			}
-			openURL = changeURL
+			// Prepared information recovers user input after failed creation.
+			// Remote creation succeeded; local association is a separate step.
+			if err := h.Store.ClearPreparedBranch(ctx, branchToSubmit); err != nil {
+				log.Warn("Could not clear prepared branch", "error", err)
+			}
+			log.Infof("Created %v: %s", created.ID, created.URL)
+			openURL = created.URL
 
 			remoteRepo := prepared.remoteRepo
-			changeMeta, err := remoteRepo.NewChangeMetadata(ctx, changeID)
+			changeMeta, err := remoteRepo.NewChangeMetadata(ctx, created.ID)
 			if err != nil {
 				return status, fmt.Errorf("get change metadata: %w", err)
 			}
@@ -819,7 +856,7 @@ func (h *Handler) submitBranch(
 			log.Infof("Pushed %s", branchToSubmit)
 		}
 	} else {
-		needsNavComment()
+		status.change = changeIncomplete
 		if upstreamBranch == "" {
 			log.Error("No upstream branch was found for branch %v with existing CR %v", branchToSubmit, existingChange.ID)
 			log.Error("We cannot update the CR without an upstream branch name.")
@@ -1078,16 +1115,28 @@ func (h *Handler) prepareBranch(
 	remoteName string,
 	remoteRepo forge.Repository,
 	upstreamBranch, baseBranch, upstreamBase string,
+	head git.Hash,
 	pushRepository forge.RepositoryID,
 	opts *submitOptions,
 ) (*preparedBranch, error) {
-	// Fetch the template while we're prompting the other fields.
+	// Fetch templates for filling or prompting while preparing the message.
 	changeTemplatesCh := make(chan []*forge.ChangeTemplate, 1)
 	go func() {
 		defer close(changeTemplatesCh)
 
 		changeTemplatesCh <- listChangeTemplates(ctx, h.Service, h.Log, remoteName, remoteRepo, opts.Options)
 	}()
+
+	title, body := opts.Title, opts.Body
+	var completeMessage bool
+	if opts.MessageFile != "" {
+		var err error
+		title, body, err = opts.MessageFile.read()
+		if err != nil {
+			return nil, fmt.Errorf("read message file %q: %w", opts.MessageFile, err)
+		}
+		completeMessage = true
+	}
 
 	msgs, err := h.Repository.CommitMessageRange(ctx, branchToSubmit, baseBranch)
 	if err != nil {
@@ -1160,28 +1209,66 @@ func (h *Handler) prepareBranch(
 		}
 	}
 
-	var fields []ui.Field
-	form := newBranchSubmitForm(ctx, h.Service, h.Worktree, remoteRepo, h.Log, opts.Options)
-	if opts.Title == "" {
-		opts.Title = defaultTitle
-		fields = append(fields, form.titleField(&opts.Title, msgs))
+	if !completeMessage && title == "" && body == "" && h.Messages.Enabled() && h.Messages.Configured() {
+		base, err := h.Repository.PeelToCommit(ctx, baseBranch)
+		if err != nil {
+			return nil, fmt.Errorf("resolve message base: %w", err)
+		}
+		draft := defaultTitle + "\n\n" + defaultBody.String()
+		if templates := <-changeTemplatesCh; len(templates) > 0 {
+			tmpl := templates[0]
+			if opts.Template != "" {
+				if idx := slices.IndexFunc(templates, func(tmpl *forge.ChangeTemplate) bool {
+					return tmpl.Filename == opts.Template
+				}); idx >= 0 {
+					tmpl = templates[idx]
+				} else {
+					h.Log.Warnf("Template %q not found", opts.Template)
+				}
+			}
+			if defaultBody.Len() > 0 {
+				draft += "\n\n"
+			}
+			draft += tmpl.Body
+		}
+		if !strings.HasSuffix(draft, "\n") {
+			draft += "\n"
+		}
+		message, err := h.Messages.Generate(ctx, &msggen.RangeRequest{
+			Operation: opts.operation,
+			Base:      base,
+			Head:      head,
+			Draft:     draft,
+		})
+		if err != nil {
+			return nil, err
+		}
+		title, body = splitMessage(message)
+		completeMessage = true
 	}
 
-	if opts.Body == "" {
-		opts.Body = defaultBody.String()
-		if opts.Fill {
+	var fields []ui.Field
+	form := newBranchSubmitForm(ctx, h.Service, h.Worktree, remoteRepo, h.Log, opts.Options)
+	if title == "" {
+		title = defaultTitle
+		fields = append(fields, form.titleField(&title, msgs))
+	}
+
+	if !completeMessage && body == "" {
+		body = defaultBody.String()
+		if opts.fillFromCommits {
 			// If the user selected --fill,
 			// and there are templates to choose from,
 			// just pick the first template in the body.
 			tmpls := <-changeTemplatesCh
 			if len(tmpls) > 0 {
-				opts.Body += "\n\n" + tmpls[0].Body
+				body += "\n\n" + tmpls[0].Body
 			}
 		} else {
 			// Otherwise, we'll prompt for the template (if needed)
 			// and the body.
 			fields = append(fields, form.templateField(changeTemplatesCh))
-			fields = append(fields, form.bodyField(&opts.Body))
+			fields = append(fields, form.bodyField(&body))
 		}
 	}
 
@@ -1194,7 +1281,7 @@ func (h *Handler) prepareBranch(
 	}
 
 	// TODO: should we assume --fill if --no-prompt?
-	if len(fields) > 0 && !opts.Fill {
+	if len(fields) > 0 && !opts.fillFromCommits {
 		if !ui.Interactive(h.View) {
 			return nil, fmt.Errorf("prompt for commit information: %w", ui.ErrPrompt)
 		}
@@ -1216,8 +1303,8 @@ func (h *Handler) prepareBranch(
 			}
 
 			if usePrepared {
-				opts.Title = prePrepared.Subject
-				opts.Body = prePrepared.Body
+				title = prePrepared.Subject
+				body = prePrepared.Body
 			} else {
 				// It will get cleared anyway when the branch
 				// is submitted, but clear it now to avoid the
@@ -1232,12 +1319,12 @@ func (h *Handler) prepareBranch(
 			return nil, fmt.Errorf("prompt form: %w", err)
 		}
 	}
-	must.NotBeBlankf(opts.Title, "CR title must have been set")
+	must.NotBeBlankf(title, "CR title must have been set")
 
 	storePrepared := state.PreparedBranch{
 		Name:    branchToSubmit,
-		Subject: opts.Title,
-		Body:    opts.Body,
+		Subject: title,
+		Body:    body,
 	}
 
 	draft := opts.DraftDefault
@@ -1256,7 +1343,6 @@ func (h *Handler) prepareBranch(
 		base:           upstreamBase,
 		pushRepository: pushRepository,
 		remoteRepo:     remoteRepo,
-		store:          h.Store,
 		log:            h.Log,
 		labels:         effectiveLabels(opts.Options, true /* isCreate */),
 		reviewers:      effectiveReviewers(opts.Options, draft),
@@ -1305,11 +1391,13 @@ type preparedBranch struct {
 
 	pushRepository forge.RepositoryID
 	remoteRepo     forge.Repository
-	store          Store
 	log            *silog.Logger
 }
 
-func (b *preparedBranch) Publish(ctx context.Context) (forge.ChangeID, string, error) {
+// Publish creates the remote change.
+// The caller owns clearing saved input
+// and associating the created change with the local branch.
+func (b *preparedBranch) Publish(ctx context.Context) (forge.SubmitChangeResult, error) {
 	result, err := b.remoteRepo.SubmitChange(ctx, forge.SubmitChangeRequest{
 		Subject:        b.Subject,
 		Body:           b.Body,
@@ -1328,15 +1416,10 @@ func (b *preparedBranch) Publish(ctx context.Context) (forge.ChangeID, string, e
 			b.log.Errorf("%v: cannot be submitted because base branch %q does not exist in the remote.", b.Name, b.base)
 			b.log.Errorf("Try submitting the base branch first:")
 			b.log.Errorf("  %s branch submit --branch=%s", cli.Name(), b.base)
-			return nil, "", fmt.Errorf("create change: %w", err)
+			return forge.SubmitChangeResult{}, fmt.Errorf("create change: %w", err)
 		}
-		return nil, "", fmt.Errorf("create change: %w", err)
+		return forge.SubmitChangeResult{}, fmt.Errorf("create change: %w", err)
 	}
 
-	if err := b.store.ClearPreparedBranch(ctx, b.Name); err != nil {
-		b.log.Warn("Could not clear prepared branch", "error", err)
-	}
-
-	b.log.Infof("Created %v: %s", result.ID, result.URL)
-	return result.ID, result.URL, nil
+	return result, nil
 }
